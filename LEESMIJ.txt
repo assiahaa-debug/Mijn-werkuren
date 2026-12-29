@@ -1,0 +1,18 @@
+MIJN WERKUREN — INSTALLATIE
+
+Dit is een mobiele webapp (PWA), geen Play Store-app.
+Om ze op je Android-startscherm te installeren, moeten deze bestanden eerst online staan op een HTTPS-adres.
+
+1. Upload alle bestanden uit deze map naar een HTTPS-hostingdienst (bijvoorbeeld GitHub Pages).
+2. Open de URL van index.html in Chrome op je Android-telefoon.
+3. Tik op ⋮ > 'App installeren' of 'Toevoegen aan startscherm'.
+4. Open daarna 'Mijn werkuren' via het nieuwe pictogram.
+
+De registratie werkt daarna ook offline nadat de app één keer geladen is.
+Je gegevens worden lokaal in de browser van je telefoon opgeslagen. Wis de browsergegevens niet en exporteer regelmatig je CSV-back-up.
+
+Uurrooster:
+- Maandag: 7u30 (30 min onbetaalde pauze)
+- Dinsdag: 7u30 (30 min onbetaalde pauze)
+- Donderdag: 4u
+Startsaldo: 0 uur vanaf 1 januari 2027.

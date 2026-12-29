@@ -1,0 +1,15 @@
+{
+  "name": "Mijn werkuren",
+  "short_name": "Werkuren",
+  "description": "Persoonlijke registratie van werkuren, minuren en overuren.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#243a60",
+  "orientation": "portrait",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}

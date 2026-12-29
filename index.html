@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#243a60">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Mijn werkuren</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#202532;--muted:#697386;--line:#e6e9ef;--accent:#365fba;--green:#16794b;--red:#b54747;--soft:#eef2fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#243a60;color:white;padding:22px max(18px,calc((100% - 1050px)/2))}
+header h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:#d9e2f2}
+main{max-width:1050px;margin:22px auto;padding:0 16px 40px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 2px 8px #1d2c4410}
+.metric-label{font-size:13px;color:var(--muted)}.metric{font-size:26px;font-weight:750;margin-top:5px}.positive{color:var(--green)}.negative{color:var(--red)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar h2{margin:0;font-size:19px}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button,input,select{font:inherit}button{border:1px solid var(--line);background:white;border-radius:9px;padding:9px 12px;cursor:pointer;color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}button:hover{filter:brightness(.97)}
+.month{font-weight:700;min-width:145px;text-align:center}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.dayname{text-align:center;color:var(--muted);font-size:12px;padding:5px 0}
+.day{min-height:100px;border:1px solid var(--line);background:white;border-radius:10px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.day.out{opacity:.35}.day.today{outline:2px solid var(--accent)}.day .num{font-weight:700}.day .status{font-size:11px;color:var(--muted)}.day .hours{font-size:12px;font-weight:650}.day.work{border-color:#b9c9eb;background:#f8faff}.day.absence{background:#f3f8f4;border-color:#c8e1d0}.day.recovery{background:#fff8eb;border-color:#ecd8ae}.day .bal{font-size:11px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:12px 0 0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.bottom{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;margin-top:16px}
+h3{margin:0 0 10px;font-size:16px}.summaryrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}.summaryrow:last-child{border:0}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+dialog{border:0;border-radius:16px;padding:0;width:min(460px,calc(100% - 24px));box-shadow:0 18px 60px #10182855}
+dialog::backdrop{background:#15223888}.modalhead{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modalhead h3{margin:0}.modalbody{padding:18px 20px}.field{margin-bottom:13px}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}.field input,.field select{width:100%;padding:10px;border:1px solid #ccd2dc;border-radius:8px;background:white}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actions{display:flex;justify-content:space-between;gap:8px;padding:14px 20px;border-top:1px solid var(--line)}
+@media(max-width:650px){.cards{grid-template-columns:1fr 1fr}.cards .card:last-child{grid-column:span 2}.bottom{grid-template-columns:1fr}.day{min-height:80px;padding:5px}.day .status{font-size:10px}.day .hours{font-size:10px}.calendar{gap:4px}.dayname{font-size:10px}}
+</style>
+</head>
+<body>
+<header><h1>Mijn werkuren</h1><p>Urenregistratie · start 1 januari 2027 · contract 19 uur per week</p></header>
+<main>
+<section class="cards">
+ <div class="card"><div class="metric-label">Huidig saldo</div><div class="metric" id="balance">0u 00</div><div class="note">Overuren (+) of minuren (−)</div></div>
+ <div class="card"><div class="metric-label">Gewerkt deze maand</div><div class="metric" id="worked">0u 00</div><div class="note">Effectieve werkuren</div></div>
+ <div class="card"><div class="metric-label">Verwacht deze maand</div><div class="metric" id="expected">0u 00</div><div class="note">Volgens je rooster, na afwezigheden</div></div>
+</section>
+<section class="panel">
+ <div class="toolbar">
+  <div class="controls"><button id="prev" aria-label="Vorige maand">‹</button><div class="month" id="monthLabel"></div><button id="next" aria-label="Volgende maand">›</button></div>
+  <div class="controls"><button id="today">Vandaag</button><button class="primary" id="export">Exporteer naar Excel</button></div>
+ </div>
+ <div class="calendar" id="calendar"></div>
+ <div class="legend">
+  <span><i class="dot" style="background:#8aa7df"></i>Gewerkt</span>
+  <span><i class="dot" style="background:#8fc5a0"></i>Verlof / ziekte / feestdag</span>
+  <span><i class="dot" style="background:#e2bb70"></i>Recuperatie</span>
+ </div>
+</section>
+<section class="bottom">
+ <div class="panel"><h3>Maandoverzicht</h3><div class="summaryrow"><span>Effectief gewerkt</span><strong id="mWorked">0u 00</strong></div><div class="summaryrow"><span>Verwachte uren</span><strong id="mExpected">0u 00</strong></div><div class="summaryrow"><span>Saldo deze maand</span><strong id="mDelta">0u 00</strong></div><div class="summaryrow"><span>Recuperatie opgenomen</span><strong id="mRecup">0u 00</strong></div></div>
+ <div class="panel"><h3>Jouw uurrooster</h3><div class="summaryrow"><span>Maandag</span><strong>7u 30</strong></div><div class="summaryrow"><span>Dinsdag</span><strong>7u 30</strong></div><div class="summaryrow"><span>Donderdag</span><strong>4u 00</strong></div><div class="summaryrow"><span>Weeknorm</span><strong>19u 00</strong></div><p class="note">Maandag en dinsdag wordt automatisch 30 minuten onbetaalde pauze afgetrokken. Donderdag geen pauze. Andere werkdagen kun je als extra werkdag toevoegen.</p></div>
+</section>
+<p class="note">Je gegevens worden lokaal in deze browser bewaard. Exporteer regelmatig een CSV-back-up die je in Excel kunt openen. De eerste dag van de registratie is 01/01/2027.</p>
+</main>
+<dialog id="editDialog">
+ <div class="modalhead"><h3 id="dialogTitle">Dag registreren</h3><button id="close" aria-label="Sluiten">✕</button></div>
+ <form id="dayForm">
+ <div class="modalbody">
+  <div class="field"><label for="kind">Type dag</label><select id="kind"><option value="work">Gewerkt</option><option value="leave">Verlof</option><option value="sick">Ziekte</option><option value="holiday">Feestdag</option><option value="recup">Recuperatie</option><option value="off">Geen registratie / vrije dag</option></select></div>
+  <div id="workFields">
+   <div class="twocol">
+    <div class="field"><label for="start">Beginuur</label><input id="start" type="time"></div>
+    <div class="field"><label for="end">Einduur</label><input id="end" type="time"></div>
+   </div>
+   <div class="field"><label for="breakMins">Onbetaalde pauze (minuten)</label><input id="breakMins" type="number" min="0" step="5" value="0"></div>
+   <div class="note" id="breakHint">Pauze wordt automatisch ingevuld op basis van je vaste rooster; je kunt ze aanpassen.</div>
+  </div>
+  <div class="field" id="extraFields" style="display:none"><label for="extraHours">Uren recuperatie / extra registratie</label><input id="extraHours" type="number" min="0" max="24" step="0.25" value="0"></div>
+  <div class="note" id="dayInfo"></div>
+ </div>
+ <div class="actions"><button type="button" id="delete">Wis dag</button><div><button type="button" id="cancel">Annuleren</button> <button class="primary" type="submit">Bewaar</button></div></div>
+ </form>
+</dialog>
+<script>
+(()=>{
+const START='2027-01-01', schedule={1:7.5,2:7.5,4:4};
+const $=id=>document.getElementById(id);
+let view=new Date(2027,0,1), selected=null, data={};
+try{data=JSON.parse(localStorage.getItem('workHours2027')||'{}')}catch(e){data={}}
+const save=()=>localStorage.setItem('workHours2027',JSON.stringify(data));
+const mins=n=>Math.round((n||0)*60);
+const fmt=n=>{let m=Math.round(n*60),sign=m<0?'−':'';m=Math.abs(m);return sign+Math.floor(m/60)+'u '+String(m%60).padStart(2,'0')};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const norm=date=>schedule[new Date(date+'T12:00:00').getDay()]||0;
+const dateLabel=date=>new Date(date+'T12:00:00').toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+const workedHours=entry=>{if(!entry||entry.kind!=='work')return 0;let a=entry.start,b=entry.end;if(!a||!b)return 0;let [ah,am]=a.split(':').map(Number),[bh,bm]=b.split(':').map(Number);let diff=(bh*60+bm)-(ah*60+am);if(diff<0)diff+=1440;return Math.max(0,diff-(Number(entry.breakMins)||0))/60};
+const monthDates=()=>{let y=view.getFullYear(),m=view.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);let offset=(first.getDay()+6)%7;let arr=[];for(let i=0;i<offset;i++)arr.push(null);for(let d=1;d<=last.getDate();d++)arr.push(new Date(y,m,d));while(arr.length%7)arr.push(null);return arr};
+function totals(until=null){let actual=0,expected=0,recup=0,delta=0;let now=until||iso(new Date());for(let d=new Date(2027,0,1);iso(d)<=now;d.setDate(d.getDate()+1)){let key=iso(d),n=norm(key),e=data[key]||{},w=workedHours(e);actual+=w;if(['leave','sick','holiday'].includes(e.kind)){expected+=n;continue}else if(e.kind==='recup'){recup+=(e.hours??n);delta-=(e.hours??n);continue}else{expected+=n;delta+=w-n}}return{actual,expected,recup,delta,balance:delta}}
+function monthTotals(){let y=view.getFullYear(),m=view.getMonth(),actual=0,expected=0,recup=0,delta=0;let now=iso(new Date());for(let d=new Date(y,m,1);d.getMonth()===m;d.setDate(d.getDate()+1)){let key=iso(d);if(key<START||key>now)continue;let n=norm(key),e=data[key]||{},w=workedHours(e);actual+=w;if(['leave','sick','holiday'].includes(e.kind)){expected+=n;continue}if(e.kind==='recup'){recup+=(e.hours??n);delta-=(e.hours??n);continue}expected+=n;delta+=w-n}return{actual,expected,recup,delta}}
+function render(){ $('monthLabel').textContent=view.toLocaleDateString('nl-BE',{month:'long',year:'numeric'});let cal=$('calendar');cal.innerHTML='';['Ma','Di','Wo','Do','Vr','Za','Zo'].forEach(x=>{let el=document.createElement('div');el.className='dayname';el.textContent=x;cal.append(el)});monthDates().forEach(d=>{let el=document.createElement('button');if(!d){el.className='day out';el.disabled=true;cal.append(el);return}let key=iso(d),e=data[key]||{},n=norm(key),w=workedHours(e);el.className='day';if(d.getMonth()!==view.getMonth())el.classList.add('out');if(key===iso(new Date()))el.classList.add('today');if(e.kind==='work')el.classList.add('work');if(['leave','sick','holiday'].includes(e.kind))el.classList.add('absence');if(e.kind==='recup')el.classList.add('recovery');let status={work:'Gewerkt',leave:'Verlof',sick:'Ziekte',holiday:'Feestdag',recup:'Recuperatie',off:'Vrij'}[e.kind]|| (n?'Gepland':'Vrij');let hours=e.kind==='work'?fmt(w):e.kind==='recup'?fmt(n)+' opgenomen':(['leave','sick','holiday'].includes(e.kind)?fmt(n)+' gedekt':(n?fmt(n)+' norm':''));el.innerHTML='<span class="num">'+d.getDate()+'</span><span class="status">'+status+'</span><span class="hours">'+hours+'</span>';el.addEventListener('click',()=>openDay(key));cal.append(el)});let t=totals(),m=monthTotals();$('balance').textContent=fmt(t.balance);$('balance').className='metric '+(t.balance>0?'positive':t.balance<0?'negative':'');$('worked').textContent=fmt(m.actual);$('expected').textContent=fmt(m.expected);$('mWorked').textContent=fmt(m.actual);$('mExpected').textContent=fmt(m.expected);$('mDelta').textContent=fmt(m.delta);$('mDelta').className=m.delta>0?'positive':m.delta<0?'negative':'';$('mRecup').textContent=fmt(m.recup)}
+function openDay(key){selected=key;let e=data[key]||{},n=norm(key);$('dialogTitle').textContent=dateLabel(key);$('kind').value=e.kind||'work';$('start').value=e.start||'';$('end').value=e.end||'';$('breakMins').value=e.breakMins??(n===7.5?30:0);$('extraHours').value=e.hours??(n||0);$('dayInfo').textContent=n?('Norm voor deze dag: '+fmt(n)+'.'):'Geen vaste uren op deze dag. Gewerkte uren tellen als extra uren.';$('editDialog').showModal();toggleFields()}
+function toggleFields(){let k=$('kind').value,n=norm(selected);$('workFields').style.display=k==='work'?'block':'none';$('extraFields').style.display=k==='recup'?'block':'none';$('breakHint').textContent=(n===7.5?'Standaard 30 minuten op maandag en dinsdag.':n===4?'Geen standaardpauze op donderdag.':'Op een extra werkdag is er standaard geen pauze.');}
+$('kind').addEventListener('change',toggleFields);$('close').onclick=$('cancel').onclick=()=>$('editDialog').close();
+$('delete').onclick=()=>{if(selected){delete data[selected];save();$('editDialog').close();render()}};
+$('dayForm').onsubmit=e=>{e.preventDefault();let k=$('kind').value,obj={kind:k};if(k==='work'){obj.start=$('start').value;obj.end=$('end').value;obj.breakMins=Number($('breakMins').value)||0;if(!obj.start||!obj.end){alert('Vul een begin- en einduur in.');return}if(workedHours(obj)>24){alert('Controleer de ingevoerde uren.');return}}if(k==='recup'){obj.hours=Number($('extraHours').value)||norm(selected)}if(k==='off'){delete data[selected]}else data[selected]=obj;save();$('editDialog').close();render()};
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};$('today').onclick=()=>{view=new Date();if(view<new Date(2027,0,1))view=new Date(2027,0,1);render()};
+$('export').onclick=()=>{let rows=[['Datum','Dag','Type','Beginuur','Einduur','Pauze (min)','Gewerkte uren','Normuren','Saldo-impact (uren)']];let end=new Date();if(end<new Date(2027,0,1))end=new Date(2027,0,1);for(let d=new Date(2027,0,1);d<=end;d.setDate(d.getDate()+1)){let key=iso(d),e=data[key]||{},n=norm(key),w=workedHours(e),type=e.kind||'niet geregistreerd',impact=0,exp=n;if(['leave','sick','holiday'].includes(e.kind)){exp=0;impact=0}else if(e.kind==='recup'){exp=0;impact=-(e.hours??n)}else impact=w-n;rows.push([key,d.toLocaleDateString('nl-BE',{weekday:'long'}),type,e.start||'',e.end||'',e.breakMins??'',w.toFixed(2),exp.toFixed(2),impact.toFixed(2)])}let csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='werkuren-2027.csv';a.click();URL.revokeObjectURL(url)};
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+})();
+</script>
+</body></html>
